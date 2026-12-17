@@ -37,17 +37,23 @@ async function fetchWithRetry(url, { signal } = {}) {
 // Returns the first page of characters (up to 20) and the total count.
 // With `name`, uses the API's name filter; the API answers 404 when nothing
 // matches, which is returned as an empty result rather than an error.
-export async function fetchCharacters({ name, signal } = {}) {
+// `page` (from 1) picks a page of 20; `nextPage` is the next page number, or
+// null on the last page.
+export async function fetchCharacters({ name, page = 1, signal } = {}) {
   const url = new URL(CHARACTERS_URL)
-  if (name) url.search = new URLSearchParams({ name }).toString()
+  const params = new URLSearchParams()
+  if (name) params.set('name', name)
+  if (page > 1) params.set('page', String(page))
+  url.search = params.toString()
 
   const response = await fetchWithRetry(url, { signal })
   if (name && response.status === 404) {
-    return { results: [], count: 0 }
+    return { results: [], count: 0, nextPage: null }
   }
   if (!response.ok) {
     throw new Error(`Request failed: ${response.status} ${response.statusText}`.trim())
   }
   const data = await response.json()
-  return { results: data.results, count: data.info.count }
+  const next = data.info.next ? Number(new URL(data.info.next).searchParams.get('page')) : null
+  return { results: data.results, count: data.info.count, nextPage: next || null }
 }

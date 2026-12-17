@@ -2,21 +2,32 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchCharacters } from './api.js'
 import CharacterCard from './components/CharacterCard.jsx'
 
+const SEARCH_DELAY_MS = 400
+
 export default function App() {
   const [status, setStatus] = useState('loading') // 'loading' | 'error' | 'loaded'
   const [characters, setCharacters] = useState([])
+  const [count, setCount] = useState(0)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
   const [attempt, setAttempt] = useState(0)
+
+  // Wait until typing pauses before searching.
+  useEffect(() => {
+    const id = setTimeout(() => setSearchTerm(query.trim()), SEARCH_DELAY_MS)
+    return () => clearTimeout(id)
+  }, [query])
 
   useEffect(() => {
     const controller = new AbortController()
     setStatus('loading')
     setError(null)
 
-    fetchCharacters({ signal: controller.signal })
-      .then((results) => {
+    fetchCharacters({ name: searchTerm, signal: controller.signal })
+      .then(({ results, count }) => {
         setCharacters(results)
+        setCount(count)
         setStatus('loaded')
       })
       .catch((err) => {
@@ -26,14 +37,9 @@ export default function App() {
       })
 
     return () => controller.abort()
-  }, [attempt])
+  }, [searchTerm, attempt])
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
-
-  const term = query.trim().toLowerCase()
-  const visible = term
-    ? characters.filter((c) => c.name.toLowerCase().includes(term))
-    : characters
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-4 py-10 text-slate-100">
@@ -51,8 +57,7 @@ export default function App() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by name…"
-          disabled={status !== 'loaded'}
-          className="w-full rounded-lg bg-slate-800 px-4 py-2 text-slate-100 ring-1 ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-400 disabled:opacity-50"
+          className="w-full rounded-lg bg-slate-800 px-4 py-2 text-slate-100 ring-1 ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-lime-400"
         />
       </div>
 
@@ -77,20 +82,27 @@ export default function App() {
         </div>
       )}
 
-      {status === 'loaded' && visible.length === 0 && (
+      {status === 'loaded' && characters.length === 0 && (
         <p className="py-20 text-center text-slate-400">
-          No characters match “{query.trim()}”.
+          No characters match “{searchTerm}”.
         </p>
       )}
 
-      {status === 'loaded' && visible.length > 0 && (
-        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {visible.map((character) => (
-            <li key={character.id}>
-              <CharacterCard character={character} />
-            </li>
-          ))}
-        </ul>
+      {status === 'loaded' && characters.length > 0 && (
+        <>
+          {searchTerm && (
+            <p className="mb-4 text-center text-slate-400">
+              Found {count} {count === 1 ? 'character' : 'characters'}
+            </p>
+          )}
+          <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {characters.map((character) => (
+              <li key={character.id}>
+                <CharacterCard character={character} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </main>
   )

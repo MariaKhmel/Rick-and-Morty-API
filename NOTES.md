@@ -74,3 +74,97 @@
 - Через 5 секунд на тій самій сторінці: червоний блок «Could not load characters. Request failed: 404» з кнопкою «Try again».
 - Повернула `src/api.js` до початкового вигляду й клікнула «Try again»: знову 20 карток.
 - Прочитала консоль браузера після кожної перевірки: помилок немає.
+
+## Feature 2
+
+### Prompt
+
+Додай над каталогом поле пошуку за [чим шукати].
+Якщо пошук іде через API, використай наявну функцію запиту з [файл].
+Коли нічого не знайдено, сторінка показує повідомлення про це.
+Готово, коли [що показує сторінка, коли результати є і коли їх немає, і як це перевірити].
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 2» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Search characters by name through the API
+
+##### Decisions
+- Search by name across all characters via the API: `GET https://rickandmortyapi.com/api/character/?name=<text>` (per https://rickandmortyapi.com/documentation).
+- Reuse `fetchCharacters` in `src/api.js`: add an optional `name` param; it returns `{ results, count }`.
+- The API answers 404 when nothing matches: `fetchCharacters` turns that into `{ results: [], count: 0 }`, not an error.
+- The current local filter over 20 cards is replaced by the API search; the search field stays above the catalog.
+- Requests start 400 ms after typing stops (debounce); an older request is aborted when a new one starts.
+- Only the first page of results (up to 20 cards) is shown; the count comes from `info.count`.
+
+##### Steps
+1. In `NOTES.md`, add a "Feature 2" section with Prompt (your prompt unchanged), Plan changes (in Ukrainian, or None) and Plan (this plan, headings three levels lower).
+2. `src/api.js`: build the URL with `URLSearchParams` when `name` is set; handle 404 as an empty result; other errors still throw.
+3. `src/App.jsx`: fetch on mount and whenever the debounced query changes; keep loading / error / loaded states and "Try again".
+4. Search field stays enabled while loading so typing isn't interrupted.
+5. Above the grid show "Found N characters" (singular for 1) when a query is set.
+6. No results: "No characters match "…"." Empty field: the first 20 characters again, no count line.
+7. `npm run build` must finish without errors.
+
+##### Done when
+- Typing "rick" shows Rick cards from the whole API (not just the first 20) and a "Found N characters" line.
+- Typing "zzz" shows "No characters match "zzz"." and no error block.
+- Clearing the field shows the original 20 cards.
+- A failed request (not 404) still shows the red error and "Try again".
+
+##### Checking in the browser
+- Run `npm run dev`, open the page in Chrome via Claude in Chrome.
+- Check "rick", "zzz", clearing the field, and the network requests (one per pause, with `?name=`).
+- Read the console and quote any errors; report what I checked, saw and did not check.
+- No commit or push until you ask.
+
+### Code review
+
+- /code-review знайшов три важливі зауваження в коді повторних спроб.
+- 1. `src/components/CharacterCard.jsx`: усі картки, що не завантажились одночасно, повторюють запит одночасно (рівно через 1, 2, 4 с), тож сервер може знову їх відхилити. Рішення: виправити. Додано випадкову додаткову паузу до кожного очікування.
+- 2. `src/components/CharacterCard.jsx`: повторна спроба може не дійти до сервера, бо браузер віддасть фото зі свого кешу; рев'ю радило додати до адреси `?retry=…`. Рішення: `?retry` не додавати (адреса оминала б кеш Cloudflare і навантажувала б сервер, що ставить обмеження), а лише перевірити в браузері, що повторні запити справді йдуть. Перевірено: йдуть.
+- 3. `src/api.js`: якщо сервер відповідає 429 і після останньої спроби, сторінка показувала «Request failed: 429», а заголовок `Retry-After` не читається. Рішення: виправити повідомлення — тепер і 429, і «Failed to fetch» після останньої спроби показують «The server is busy or unreachable. Please try again in a moment.». `Retry-After` не додано: у відповіді 429, яку я перевірила, його не було, а без CORS-заголовків браузер його не прочитав би.
+
+### After review
+
+- Ви написали: якщо пошук фільтрує вже завантажені картки або я не знаю, де в коді запит до API, видалити рядок «Якщо пошук іде через API…». Пояснення: жодна умова не виконалась (пошук іде через API, запит у `src/api.js`), тож рядок залишився.
+- Ви написали, що поки дані завантажуються, має бути видно індикатор. Пояснення: спінер «Loading…» уже показується під час кожного запиту, зокрема під час пошуку.
+- Ви попросили перевірити все, що я не перевірила: індикатор завантаження, блок помилки з «Try again» і пошук «Rick» з великої літери.
+- Ви повідомили, що після введення «Beth» картинка є лише на першій картці, а на інших значок поламаної картинки, і попросили це виправити. Причина: сервер фото відповідає `429 Too Many Requests`, і Chrome блокує таку відповідь (`ERR_BLOCKED_BY_ORB`). Виправлення: картка повторює запит фото через 1, 2, 4 с, ховає значок під час очікування, а якщо всі спроби невдалі — показує «Image unavailable».
+- Ви запитали, чому після введення «summer» немає карток, а є лише блок помилки «Failed to fetch». Причина: сервер API теж відповідав 429 без CORS-заголовків, тож браузер показував лише «Failed to fetch». Виправлення: `src/api.js` повторює запит через 1, 2, 4 с, а після останньої невдалої спроби показує зрозуміліше повідомлення.
+- Ви запитали, про яке обмеження йдеться. Пояснення: сервер rickandmortyapi.com відхиляє частину запитів з однієї адреси відповіддю `429 Too Many Requests`; у документації API про це нічого не сказано, тож точних чисел я не знаю; ваші й мої тестові запити йшли з одного комп'ютера.
+- Ви запитали, чи я зараз роблю рев'ю. Відповідь: /code-review працює у фоні, до результатів я нічого не змінюю.
+- Ви погодились виправити знахідки 1 і 3, а знахідку 2 лише перевірити в браузері.
+- Ви дозволили надіслати на rickandmortyapi.com дві хвилі по 40 запитів на фото, щоб перевірити повторні спроби для фото (без дозволу режим auto це заблокував).
+- Ви попросили відкрити сторінку в браузері, щоб потестувати самостійно.
+- Ви написали, що після введення «мм» довго тривало завантаження й у консолі були помилки, а потім картинки з'явились. Пояснення: найімовірніше, сервер API обмежив запити (429), сторінка повторювала запит через 1, 2, 4 с, а помилки в консолі — це повідомлення самого Chrome про відхилені запити (CORS, `ERR_BLOCKED_BY_ORB`). Сам запит «мм» я не бачила, бо журнал мережі на тій вкладці ще не вівся.
+- Ви попросили додати в розділ «Feature 2» (номер уточнили окремо) підрозділи Code review, After review і Browser check, а потім — записати в After review усі ваші прохання й запитання.
+
+### Browser check
+
+- Відкрила http://localhost:5173 і ввела «rick»: пішов один запит `?name=rick` (200), з'явились «Found 107 characters» і картки не лише з перших 20 (Bootleg Portal Chemist Rick).
+- Виділила текст і ввела «zzz»: запит `?name=zzz` повернув 404, на сторінці «No characters match "zzz".», блоку помилки немає.
+- Очистила поле: запит без `name` (200), знову перші 20 карток без рядка з кількістю.
+- Обгорнула `fetch` на сторінці (затримка 4 с) і ввела «Rick»: видно «Loading…», потім «Failed to fetch» — цю перевірку не зараховую, бо помилку спричинила сама обгортка.
+- Перезавантажила сторінку без обгортки й ввела «Rick»: запит `?name=Rick` (200), «Found 107 characters».
+- Тимчасово додала в `src/api.js` затримку 4 с і неправильну адресу, перезавантажила сторінку: спінер «Loading…», потім червоний блок «Could not load characters. Request failed: 404» з кнопкою «Try again».
+- Повернула `src/api.js` з копії й клікнула «Try again»: знову 20 карток, усі фото 200.
+- Ввела «Rick» ще раз і прокрутила вниз: 20 фото, зламаних немає, помилок у консолі немає.
+- Перезавантажила сторінку й ввела «beth» (до виправлення): 18 карток, 2 фото (`40.jpeg`, `691.jpeg`) заблоковані `ERR_BLOCKED_BY_ORB`. Через curl `40.jpeg` повернув `429 Too Many Requests`.
+- Після виправлення фото ввела по черзі «beth», «morty», «summer»: усі фото завантажились, але запит `?name=summer` не пройшов (CORS) — червоний блок «Failed to fetch».
+- Клікнула «Try again» і ввела «jerry», потім «alien»: «summer» і «jerry» пройшли (200), «alien» не пройшов (CORS) — знову «Failed to fetch».
+- Після повторних спроб у `src/api.js` перезавантажила сторінку й ввела «summer»: 12 карток, усі фото 200, блоку помилки й помилок у консолі немає.
+- Після виправлень з рев'ю надіслала 40 запитів на фото через curl (16 — 200, 24 — 429) і ввела «mr»: запит `?name=mr` двічі відхилено, третя спроба 200, «Found 26 characters», 20 карток без зламаних фото.
+- Ввела «smith»: 19 карток, усі фото 200.
+- Під час двох хвиль по 40 запитів через curl ввела «alien»: запит пройшов з третьої спроби, 10 з 12 фото заблоковані `ERR_BLOCKED_BY_ORB`, кожне з них запитано вдруге в різний час і отримано 200; через 10 с — 12 фото, 0 зламаних, 0 заглушок «Image unavailable».
+- Відкрила http://localhost:5173 для вас: 20 карток, порожнє поле пошуку.

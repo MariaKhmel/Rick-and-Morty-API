@@ -29,30 +29,32 @@ export default function CharacterCard({ character }) {
   }
 
   return (
-    <article className="overflow-hidden rounded-xl bg-slate-800 shadow-lg ring-1 ring-white/10 transition hover:-translate-y-1 hover:ring-lime-400/60">
-      {failed ? (
-        <div
-          role="img"
-          aria-label={character.name}
-          className="flex aspect-square w-full items-center justify-center bg-slate-700 text-sm text-slate-400"
-        >
-          Image unavailable
-        </div>
-      ) : (
-        <img
-          // A new key remounts the <img>, so the browser requests it again.
-          key={attempt}
-          src={character.image}
-          alt={character.name}
-          loading="lazy"
-          width="300"
-          height="300"
-          onError={handleError}
-          // Hide the broken-image icon while a retry is pending.
-          className={`aspect-square w-full object-cover ${waiting ? 'invisible' : ''}`}
-        />
-      )}
-      <h2 className="truncate px-4 py-3 text-lg font-semibold text-slate-100">
+    <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-lime-500/60 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-lime-400/60">
+      <div className="aspect-square w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+        {failed ? (
+          <div
+            role="img"
+            aria-label={character.name}
+            className="flex h-full w-full items-center justify-center text-sm text-slate-500 dark:text-slate-400"
+          >
+            Image unavailable
+          </div>
+        ) : (
+          <img
+            // A new key remounts the <img>, so the browser requests it again.
+            key={attempt}
+            src={character.image}
+            alt={character.name}
+            loading="lazy"
+            width="300"
+            height="300"
+            onError={handleError}
+            // Hide the broken-image icon while a retry is pending.
+            className={`aspect-square w-full object-cover transition duration-300 group-hover:scale-105 ${waiting ? 'invisible' : ''}`}
+          />
+        )}
+      </div>
+      <h2 className="truncate px-4 py-3.5 text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
         {character.name}
       </h2>
     </article>

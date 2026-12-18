@@ -168,3 +168,107 @@ None
 - Ввела «smith»: 19 карток, усі фото 200.
 - Під час двох хвиль по 40 запитів через curl ввела «alien»: запит пройшов з третьої спроби, 10 з 12 фото заблоковані `ERR_BLOCKED_BY_ORB`, кожне з них запитано вдруге в різний час і отримано 200; через 10 с — 12 фото, 0 зламаних, 0 заглушок «Image unavailable».
 - Відкрила http://localhost:5173 для вас: 20 карток, порожнє поле пошуку.
+
+## Feature 3
+
+### Prompt
+
+Додай перемикач світлої і темної теми.
+Вибрана тема зберігається після перезавантаження сторінки.
+Готово, коли [як виглядає кожна тема, що буде після перезавантаження і як це перевірити].
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 3» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Light/dark theme toggle and a more polished design
+
+##### Decisions
+- Theme is a `dark` class on `<html>`; Tailwind v4 dark variant via `@custom-variant dark (&:where(.dark, .dark *));` in `src/index.css`.
+- Saved choice: `localStorage` key `theme` = `light` | `dark`. No saved choice: follow the system (`prefers-color-scheme`), and keep following it if the system changes.
+- No flash on reload: a small inline script in `index.html` `<head>` sets the class before React loads.
+- Toggle: round icon button top right (sun in dark theme, moon in light), `aria-label` and `title` "Switch to light/dark theme", visible focus ring.
+- Dark theme: as now (slate-950 background, light text, lime accent).
+- Light theme: slate-50 background, white cards with a soft border and shadow, slate-900 text, darker lime (lime-600/700) for contrast.
+- Design polish (your extra request), same content and features:
+  - Sticky top bar with the title on the left and the toggle on the right; slightly blurred background.
+  - Cleaner type: system font stack, smaller bolder title, a short subtitle ("Browse characters from the Rick and Morty API").
+  - Search field with a magnifier icon, larger, consistent focus ring.
+  - Cards: rounded corners, subtle border, gentle lift and image zoom on hover, name below with better spacing.
+  - Loading, error, "No characters match…" and "Found N characters" restyled for both themes; same texts.
+  - Smooth colour transition when switching theme (respects `prefers-reduced-motion`).
+
+##### Steps
+1. In `NOTES.md`, add "Feature 3" with Prompt (unchanged), Plan changes (Ukrainian, or None) and Plan (headings three levels lower).
+2. `src/index.css`: dark variant, base colours, transitions.
+3. `index.html`: inline theme script; remove fixed `bg-slate-950` from `<body>`.
+4. `src/useTheme.js`: read/apply/save theme, listen to system changes while nothing is saved.
+5. `src/components/ThemeToggle.jsx`: the icon button.
+6. `src/App.jsx` and `CharacterCard.jsx`: header bar, `dark:` classes, design polish.
+7. `npm run build` must finish without errors.
+
+##### Done when
+- Dark theme looks as described above; light theme looks as described above; both are readable.
+- Clicking the toggle switches the theme instantly and `localStorage.theme` changes.
+- After reload the chosen theme stays, with no flash of the other theme.
+- With `localStorage` cleared, the page follows the system theme.
+
+##### Checking in the browser
+- `npm run dev`, open in Chrome via Claude in Chrome.
+- Toggle both ways, reload after each, read `localStorage`, clear it and reload; screenshot both themes; check search, empty result and card hover in both.
+- Read the console and quote errors; report what I checked, saw and did not check (e.g. other browsers, real system-theme change).
+- No commit or push until you ask.
+
+### Code review
+
+- Перший /code-review знайшов одне важливе зауваження. `src/App.jsx`: під час пошуку сторінка пише, наприклад, «Found 107 characters», але показує лише 20 карток, і решту відкрити ніяк. Рішення: варіант 2, кнопка «Load more», яка довантажує наступні 20 карток. Згодом ви додали: коли картки закінчились, кнопка має бути сірою й неактивною.
+- Другий /code-review знайшов два важливі зауваження.
+- 1. `src/useTheme.js`: у старих версіях Safari (iOS 13 і старіших) немає `MediaQueryList.addEventListener`, тому сторінка може стати порожньою. Моя пропозиція: не виправляти, бо Tailwind CSS v4 і так працює лише з Safari 16.4 і новіших. Рішення: не виправляти.
+- 2. `src/App.jsx`: відповідь «Load more» може потрапити в список уже після зміни пошуку. Моя пропозиція: виправити, додавши перевірку `controller.signal.aborted`, хоча відтворити таку ситуацію не вдалось. Рішення: не виправляти, вас усе влаштовує.
+
+### After review
+
+- Ви написали, що інколи я не записую початок вашого речення, зокрема слово «я». Пояснення: я не розпізнаю голос, а отримую вже готовий текст, тож слово губиться ще під час диктування. Порада: перевіряти текст перед надсиланням, після ввімкнення мікрофона робити коротку паузу, а про проблему повідомити через `/feedback`.
+- Ви попросили відкрити сторінку в Chrome, щоб тестувати разом, і перевірити все, що я раніше позначив як неперевірене.
+- Ви попросили перевірити все, що можна, в браузері, бо до телефона доступу немає.
+- Ви погодились, щоб інші відкриті вкладки одразу брали нову тему. Додано в `src/useTheme.js`.
+- Після першого /code-review ви вибрали кнопку «Load more» (варіант 2), щоб можна було довантажувати нові картки. Додано в `src/api.js` і `src/App.jsx`.
+- Ви попросили, щоб кнопка «Load more» була сірою й неактивною, коли картки закінчились, і уточнили, що головне — саме цей стан. Зроблено: кнопка завжди видна, а коли картки закінчились, стає сірою й вимкненою.
+- Ви уточнили, що в цій сесії йдеться про розділ «Feature 3».
+- Ви вирішили не виправляти зауваження з другого /code-review: вас усе влаштовує.
+
+### Browser check
+
+- Відкрито http://localhost:5173 без збереженої теми, система світла: світла тема, 20 карток, у `localStorage` немає `theme`.
+- Клік на перемикач: темна тема, у `localStorage` записано `dark`, підказка кнопки змінилась на «Switch to light theme».
+- Перезавантаження: тема лишилась темною, скрипт теми стоїть у `<head>` перед кодом застосунку.
+- Клік на перемикач і перезавантаження: тема лишилась світлою, у `localStorage` записано `light`.
+- Введено «rick» у світлій темі: «Found 107 characters», картки Rick; під курсором картка піднімається, рамка стає салатовою.
+- Перемкнуто на темну тему й введено «zzz»: «No characters match "zzz".», текст добре видно.
+- Видалено `theme` з `localStorage` і перезавантажено: сторінка взяла світлу тему системи; помилок у консолі немає.
+- Тимчасовий код у `index.html` записав тему й фон на першому кадрі. У збірці (`vite preview`) перший кадр темної теми одразу темний. У режимі розробки перший кадр темної теми був білим (стилі ще не завантажились).
+- Після доданого в `<head>` рядка стилю з темним фоном перезавантажено в темній темі в режимі розробки: перший кадр темний (`rgb(2, 6, 23)`). Тимчасовий код прибрано.
+- Тимчасово додано в `src/api.js` затримку 4 с і неправильну адресу, сторінку перезавантажено у світлій і в темній темі: спінер «Loading…», потім червоний блок «Could not load characters. Request failed: 404» з кнопкою «Try again».
+- Повернуто `src/api.js` з копії й клікнуто «Try again»: 20 карток, блоку помилки немає.
+- Спроба звузити вікно Chrome до 420 px: вікно не змінилось, бо розгорнуте на весь екран.
+- Сторінку відкрито у вбудованому фреймі шириною 390 px: одна колонка, нічого не виходить за край, в обох темах перемикач працює, верхня панель лишається вгорі під час прокрутки.
+- Перемикання теми: кольори змінюються плавно, потім ефект знімається. Правило для «менше анімацій» є в стилях, але як воно спрацьовує, не перевірено (у системі це налаштування вимкнене).
+- Чисте перезавантаження, консоль: лише службові повідомлення Vite і React, помилок немає.
+- Відкрито другу вкладку, перемикач у ній двічі клікнуто через JavaScript: перша вкладка щоразу брала ту саму тему без перезавантаження.
+- У другій вкладці видалено `theme` з `localStorage`: перша вкладка взяла тему системи (світлу).
+- У першій вкладці консоль показала «Rendered more hooks than during the previous render» одразу після повідомлення Vite `hot updated: /src/App.jsx`. Після чистого перезавантаження обох вкладок тест повторено, помилки не було.
+- Введено «rick» і прокручено донизу: «Showing 20 of 107» і кнопка «Load more».
+- Клік «Load more»: запит `?name=rick&page=2` (200), 40 карток, «Showing 40 of 107», позиція на сторінці не змінилась.
+- Кліки «Load more» через JavaScript до кінця списку: на 80 картках сервер відхилив запит, з'явились «Could not load more characters. The server is busy or unreachable…» і «Try again»; після кліку на «Try again» довантаження пішло далі до «Showing 107 of 107», і кнопка зникла (це було до зміни на сіру кнопку).
+- Після зміни введено «mr»: «Showing 20 of 26». Кнопка показала «Loading…» без мого кліку (схоже, ви тестували в тій самій вкладці), запит другої сторінки пройшов після повторних спроб.
+- Кінець «mr»: «Showing 26 of 26», кнопка сіра, вимкнена, курсор «not-allowed»; після кліку лишилось 26 карток, нового запиту немає.
+- Введено «summer»: «Showing 12 of 12», кнопка відразу сіра й вимкнена; у темній темі вона темно-сіра. Помилок у консолі немає.

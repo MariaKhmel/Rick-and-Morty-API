@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchCharacters } from './api.js'
 import CharacterCard from './components/CharacterCard.jsx'
+import CharacterModal from './components/CharacterModal.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import { useTheme } from './useTheme.js'
 
@@ -18,6 +19,8 @@ export default function App() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState(null)
   const loadMoreController = useRef(null)
+  const [selectedCharacter, setSelectedCharacter] = useState(null)
+  const searchRef = useRef(null)
   const { theme, toggleTheme } = useTheme()
 
   // Wait until typing pauses before searching.
@@ -32,6 +35,8 @@ export default function App() {
     setError(null)
     setLoadingMore(false)
     setLoadMoreError(null)
+    // An open details modal stays open: the debounced search can start right
+    // after a card was clicked, and closing it then would look like a glitch.
 
     fetchCharacters({ name: searchTerm, signal: controller.signal })
       .then(({ results, count, nextPage }) => {
@@ -117,6 +122,7 @@ export default function App() {
             <path d="m20 20-3.5-3.5" />
           </svg>
           <input
+            ref={searchRef}
             id="search"
             type="search"
             value={query}
@@ -166,7 +172,7 @@ export default function App() {
             <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {characters.map((character) => (
                 <li key={character.id}>
-                  <CharacterCard character={character} />
+                  <CharacterCard character={character} onSelect={setSelectedCharacter} />
                 </li>
               ))}
             </ul>
@@ -203,6 +209,15 @@ export default function App() {
           </>
         )}
       </main>
+
+      {selectedCharacter && (
+        <CharacterModal
+          key={selectedCharacter.id}
+          character={selectedCharacter}
+          fallbackFocusRef={searchRef}
+          onClose={() => setSelectedCharacter(null)}
+        />
+      )}
     </div>
   )
 }

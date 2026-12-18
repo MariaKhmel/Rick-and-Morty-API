@@ -272,3 +272,103 @@ None
 - Після зміни введено «mr»: «Showing 20 of 26». Кнопка показала «Loading…» без мого кліку (схоже, ви тестували в тій самій вкладці), запит другої сторінки пройшов після повторних спроб.
 - Кінець «mr»: «Showing 26 of 26», кнопка сіра, вимкнена, курсор «not-allowed»; після кліку лишилось 26 карток, нового запиту немає.
 - Введено «summer»: «Showing 12 of 12», кнопка відразу сіра й вимкнена; у темній темі вона темно-сіра. Помилок у консолі немає.
+
+## Feature 4
+
+### Prompt
+
+Ми працюємо над фічею номер 4. Ти маєш додати функціонал деталі картки. Коли користувач клікає на картку, повинно відкриватися модальне вікно з докладнішими даними про елемент. Вікно закривається кнопкою, клавішою Escape і кліком поза ним. У вікні немає null, undefined і порожніх полів. Результат у браузері. Покажи, що перевірив, що побачив і чого не перевірив. Якщо в консолі є помилки, наведи їх. Готово, коли можна натиснути на картку, побачити її деталі, немає помилок, про які ми говорили, картку можна закрити, і не буде, і коли закриваєш картку, можна також використати Escape або клік поза карткою.
+
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 4» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Character detail modal
+
+##### Decisions
+- Clicking a card opens a modal with: large image, name, and the fields Status, Species, Type, Gender.
+- Data comes from the character object already loaded for the list: no extra API requests.
+- A field is hidden when its value is null, undefined, an empty string or "unknown" (case-insensitive); the modal never shows "null", "undefined" or an empty row.
+- No origin, location, created date or episodes (not selected); if every field is hidden, only image and name remain.
+- Closing: a "Close" button (× icon with accessible label), the Escape key, and a click on the dark backdrop outside the window. A click inside the window does not close it.
+- Built with the native `<dialog>` element (`showModal()`): focus moves into the modal and back to the card on close; page scroll is locked while open.
+- Works in light and dark themes, same style as the cards.
+
+##### Steps
+1. In `NOTES.md`, add a "Feature 4" section with Prompt (your prompt unchanged), Plan changes (in Ukrainian, or None) and Plan (this plan, headings three levels lower).
+2. `src/components/CharacterCard.jsx`: make the card a `<button>` (keyboard accessible, Enter/Space open it) that calls `onSelect(character)`.
+3. New `src/components/CharacterModal.jsx`: `<dialog>` with image, name, a list of the visible fields, and the Close button; handles Escape (`cancel` event) and backdrop click.
+4. A small helper builds the field list and filters out null / undefined / "" / "unknown".
+5. `src/App.jsx`: `selectedCharacter` state; render the modal when set; clear it on close. A new search also closes it.
+6. `npm run build` must finish without errors.
+
+##### Done when
+- Clicking any card opens its details; the modal shows no null, undefined, empty or "unknown" values.
+- The modal closes with the button, with Escape, and with a click outside it.
+- No errors in the browser console.
+
+##### Checking in the browser
+- Run `npm run dev`, open the page in Chrome via Claude in Chrome.
+- Open a card with all fields (Rick Sanchez) and one with empty type / "unknown" values; read the modal text for null / undefined / empty rows.
+- Close it each of the three ways; check that a click inside does not close it; check both themes.
+- Read the console and quote any errors; report what I checked, saw and did not check.
+- No commit or push until you ask.
+
+### Code review
+
+- Перший /code-review знайшов чотири важливі зауваження. Рішення щодо всіх чотирьох: виправити.
+- 1. `src/components/CharacterCard.jsx`: довге ім'я могло перетворитися на «…», а картка — перестати відкриватися, бо обрізався заголовок, у якому лежить кнопка. Виправлено: текст обрізає сама кнопка (`block w-full truncate`).
+- 2. `src/components/CharacterModal.jsx`: на низькому екрані низ вікна обрізався й не прокручувався. Виправлено: вікно не вище за екран і прокручується, фото не вище ~55% висоти екрана; клік по смузі прокрутки не закриває вікно, бо «поза вікном» визначається за координатами кліку.
+- 3. `src/components/CharacterModal.jsx`: якщо браузер закривав вікно сам, вибрана картка лишалась, сторінка не прокручувалась, а ту саму картку не можна було відкрити знову. Виправлено: будь-яке закриття вікна (подія `close`) прибирає вибрану картку.
+- 4. `src/components/CharacterModal.jsx`: фото у вікні не мало повторних спроб і могло показати значок зламаної картинки. Виправлено: логіку повторних спроб і напис «Image unavailable» винесено в спільний компонент `src/components/CharacterImage.jsx` для картки й вікна.
+- Другий /code-review знайшов одне важливе зауваження. `src/App.jsx`: якщо клікнути картку менш ніж за 400 мс після введення тексту в пошук, новий пошук одразу закривав вікно, а фокус губився. Моя пропозиція: пошук більше не закриває вікно, а якщо картки вже немає на сторінці, фокус після закриття переходить у поле пошуку; це змінює пункт плану «A new search also closes it». Рішення: виправити так, вас усе влаштовує.
+
+### After review
+
+- Під час роботи ви попросили зробити хрестик «Закрити» інтерактивнішим: додати ховер і тінь. Зроблено: тінь, при наведенні кнопка збільшується, стає салатовою зі світінням, хрестик повертається; при натисканні трохи зменшується.
+- Ви попросили перевірити Tab і Enter та «Load more».
+- Ви попросили перевіряти кнопками, а не скриптом. Пояснення: натискання я робила справжніми клавішами й мишею, скриптом лише читала, що у фокусі; далі перевіряла тільки за скриншотами.
+- Ви повідомили, що йде /code-review; до його результатів я код не змінювала.
+- Після першого /code-review ви попросили виправити всі чотири зауваження.
+- Ви згорнули вікно Chrome з повноекранного режиму, щоб я могла перевірити вузьке й низьке вікно.
+- Ви написали, що з тестуванням усе нормально, і повідомили, що закінчується другий /code-review.
+- Після другого /code-review ви погодились із запропонованим виправленням.
+- Ви запитали, навіщо я дивлюсь розділ «Feature 3», і уточнили, що йдеться про Feature 4. Пояснення: Feature 3 я лише прочитала як зразок оформлення, усі записи додано в розділ «Feature 4», Feature 3 не змінено.
+
+### Browser check
+
+- Відкрито http://localhost:5173 (сервер розробки вже працював, його запустила не я): 20 карток.
+- Клік на фото Rick Sanchez: відкрилось вікно з «Status Alive, Species Human, Gender Male», рядка Type немає (у Ріка він порожній), фокус на хрестику, прокрутку сторінки заблоковано.
+- Клік по імені всередині вікна: вікно не закрилось.
+- Перша спроба кліку по хрестику: висота сторінки змінилась (732 → 686), клік влучив не туди, після нього відкритим було вікно Beth Smith; причину не з'ясовано.
+- Клік по хрестику з новими координатами: вікно закрилось, фокус на картці Rick, прокрутка повернулась.
+- Escape у вікні Beth Smith: вікно закрилось, але фокус перейшов на всю сторінку. Виправлено: вікно запам'ятовує картку й повертає на неї фокус.
+- Клік на темний фон у вікні Morty Smith: вікно закрилось, фокус на картці Morty.
+- Наведено курсор на хрестик у світлій і темній темах: салатова рамка, світіння, кнопка більшає, хрестик повертається.
+- Скриптом по черзі відкрито всі 20 карток першої сторінки: ніде немає «null», «undefined» чи «unknown» (наприклад, в Alien Googah лише «Species Alien», в Abradolf Lincler є «Type Genetic experiment»).
+- Клік у поле пошуку й Tab двічі: фокус на картці Morty Smith, але рамки фокусу не видно. Виправлено: рамка малюється всередині картки; після цього салатову рамку видно.
+- Enter на картці Morty: відкрились деталі, фокус на хрестику.
+- Tab у вікні: фокус пішов у сам браузер (хрестик — єдина кнопка у вікні); ще один Tab повернув його на хрестик.
+- Enter на хрестику: вікно закрилось, фокус на картці Morty.
+- Tab і пробіл: відкрились деталі Summer Smith; Escape закрив вікно, фокус на картці Summer.
+- Прокручено колесом донизу й клікнуто «Load more»: з'явились нові картки (Aqua Morty, Aqua Rick, Arcade Alien, Armagheadon та інші).
+- Клік на Arcade Alien: «Species Alien, Gender Male», рядка Status немає («unknown»); клік на фон закрив вікно, місце прокрутки не змінилось.
+- Після першого /code-review: відкрито Rick і двічі натиснуто Escape: вікно закрилось, сторінка прокручується колесом, фокус на картці Rick.
+- Клік на ту саму картку Rick: вікно знову відкрилось; клік усередині не закрив, клік на фон закрив.
+- Спроба змінити вікно Chrome до 800×450: розмір не змінився (вікно на весь екран).
+- Тимчасово зіпсовано адресу фото у вікні й відкрито Morty: під час повторних спроб на місці фото порожньо, без значка зламаної картинки; приблизно через 15 с з'явився «Image unavailable», ім'я й поля видно. Адресу повернуто.
+- Після того як ви згорнули вікно, його змінено до 793×520 (сторінка 770×382): на першій сторінці всі імена вміщаються, зокрема Abadango Cluster Princess і Ants in my Eyes Johnson.
+- Введено «Ricktiminus»: на картці «Ricktiminus Sanchezimin…», ім'я не зникло.
+- Клік на фото цієї картки: відкрилось вікно з повним ім'ям; вікно не вище за екран і має смугу прокрутки; колесом прокручено до «Status Dead, Species Human, Gender Male».
+- Клік по смузі прокрутки вікна: вікно не закрилось. Клік на фон: закрилось. На низькому екрані хрестик прокручується разом із фото й частково ховається вгорі.
+- Після другого /code-review: перезавантажено, введено «mor» і одразу клікнуто на картку Rick: вікно відкрилось і через 3 с було відкрите.
+- Escape: вікно закрилось, фокус у полі пошуку, під ним «Found 79 characters».
+- Консоль після кожної серії перевірок: помилок немає.
